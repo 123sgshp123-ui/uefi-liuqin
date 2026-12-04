@@ -1,53 +1,44 @@
-# Project Silicium UEFI：Nothing Phone (2)
+# Project Silicium UEFI：Xiaomi Pad 6 Pro (`liuqin`)
 
-**简体中文** | [English](README_EN.md)
+**简体中文** · 小米平板 6 Pro（代号 **`liuqin`**，高通 **SM8475** / 骁龙 8+ Gen1）的 UniXNU UEFI 固件仓库。
 
-Nothing Phone (2)（代号 **Pong**，SoC **SM8475**）的 UEFI 固件源码。本仓库包含 Mu-Silicium UEFI 工程和供 UniXNU 使用的 Pong 板级配置。
+本仓库基于 [uefi-pong](https://github.com/Chengdong-Yu/uefi-pong)（Nothing Phone (2)，同为 SM8475）派生，在 `liuqin` 分支新增了 `Platforms/Xiaomi/liuqinPkg` 板级包，并与设备仓库 [UniXNU-liuqin](https://github.com/document97/UniXNU-liuqin) 配套，已在真机上成功引导至原生 2.8K iPadOS 18.7.10 桌面。
 
-## 说明
+## liuqin 板级配置要点
 
-Pong 平台使用 ARM64 和高通 SM8475 配置，显示缓冲区为 1080 × 2412，并使用 Pong 设备树。板级文件位于 `Platforms/Nothing/pongPkg`。UniXNU 与 DarwinBoot 的应用和驱动集成已加入 Pong 的 DSC/FDF 配置。
+- **SoC / 架构**：ARM64 / Qualcomm SM8475（Cape）
+- **固件卷（FD）**：`0xA7100000` / 3 MiB（位于原厂 UEFI FD 保留窗口内）
+- **显示输出**：SimpleFbDxe GOP，原生 `1800 × 2880`（`stride 7200`，帧缓冲 `0xB8000000`）
+- **板级目录**：`Platforms/Xiaomi/liuqinPkg`
+- **启动集成**：已集成 UniXNU 与 `DarwinBoot`（支持从 `PONGFAT1` ramdisk 容器加载内核与 payload 并交接控制权）
+- **启动镜像封装**：`scripts/build-bootimg.py` 将 `gzip(BootShim + FD)` 与原厂 `vendor_boot` 的 Cape SoC DTB 打包为 Android boot image v4 容器（`Mu-liuqin.img`），全程支持纯内存 `fastboot boot` 启动。
 
-仓库仅包含固件源码和构建脚本，不包含 Apple restore 组件或构建生成的固件、启动镜像。
+> 本仓库仅包含开源固件源码与构建脚本，不包含任何 Apple、小米或高通闭源二进制文件。
 
-## 资源
+## 构建方式
 
-- [构建说明](Building.md)
-- [Pong 状态](Status.md)
-- [UniXNU-pong](https://github.com/Chengdong-Yu/UniXNU-pong)
-- [UniXNU 文档](https://unixnu.com)
+### 方式一：GitHub Actions（推荐）
+1. 在仓库 `Settings → Secrets and variables → Actions` 设置 `LIUQIN_ARTIFACT_PASSWORD`（≥12 位）。
+2. 准备好从小米平板 6 Pro 原厂线刷包 / OTA（如 `V14.0.9.0.TMYCNXM`）提取并加密的 Release（或工作流输入 `ota_url`）。
+3. 运行 Actions → **liuqin UEFI**（`.github/workflows/liuqin-uefi.yml`），下载加密产物 `liuqin-uefi.7z` 并解密得到 `Mu-liuqin.img`。
+4. 纯内存验证启动菜单（不刷写任何分区）：
+   ```sh
+   fastboot boot Mu-liuqin.img
+   ```
 
-## 常见问题
+### 方式二：与 UniXNU-liuqin 联合打包完整镜像
+设备仓库 [UniXNU-liuqin](https://github.com/document97/UniXNU-liuqin) 的 `package.yml` 会自动检出本仓库 `liuqin` 分支，将 UEFI 与 XNU 内核、`PONGFAT1` payload 打包为可直接 `fastboot boot` 的 `liuqin-xnu-initial.img`。
 
-### Pong 是否已支持？
+## 相关仓库与文档
 
-仓库包含 Pong 板级配置和 UEFI 镜像打包流程。已有开发启动记录显示设备进入 UniXNU 菜单并将控制权交给 DarwinBoot；这不代表所有操作系统或硬件功能均已支持。
-
-### 如何构建 UEFI 固件？
-
-克隆本仓库及其子模块，并将其与 UniXNU 核心仓库放在同级目录。构建 UniXNU 集成版 Pong 固件：
-
-```sh
-git clone --recurse-submodules https://github.com/Chengdong-Yu/uefi-pong
-git clone --recurse-submodules https://github.com/UniXNU/UniXNU
-cd uefi-pong
-python3 -m pip install -r pip-requirements.txt
-./setup_env.sh -p apt
-bash scripts/build-firmware.sh
-```
-
-如果 UniXNU 核心仓库位于其他位置，可设置 `UNIXNU_ROOT`。在 Debian/Ubuntu 上，`setup_env.sh -p apt` 用于安装构建依赖。若只需构建基础 UEFI 目标而不集成 UniXNU DarwinBoot，可使用 Mu-Silicium 构建命令：
-
-```sh
-python3 -m pip install -r pip-requirements.txt
-python3 build_uefi.py -d pong
-```
-
-`scripts/build-bootimg.py` 可将固件卷和 Pong DTB 打包为 Android boot image v4 容器；该脚本不会向设备写入数据。
+- 设备仓库：[UniXNU-liuqin](https://github.com/document97/UniXNU-liuqin)
+- 上游固件基线：[uefi-pong](https://github.com/Chengdong-Yu/uefi-pong)
+- UniXNU 主线文档：[UniXNU](https://github.com/UniXNU/UniXNU) / [unixnu.com](https://unixnu.com)
+- 本地构建参考：[Building.md](Building.md)
 
 ## 致谢
 
-本源码基于 [Project Silicium / Mu-Silicium](https://github.com/Project-Silicium/Mu-Silicium)、Project Mu，以及子模块所引用的 Qualcomm 和 ARM 平台包。Pong 硬件配置参考公开的 Mu-Silicium Pong 板级包和 Nothing SM8475 设备树。
+本仓库基于 [Project Silicium / Mu-Silicium](https://github.com/Project-Silicium/Mu-Silicium)、[uefi-pong](https://github.com/Chengdong-Yu/uefi-pong)、Project Mu，以及子模块所引用的 Qualcomm 和 ARM 平台包。
 
 ## 许可证
 
