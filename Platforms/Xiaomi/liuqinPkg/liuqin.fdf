@@ -87,9 +87,9 @@ READ_LOCK_STATUS   = TRUE
   INF MdeModulePkg/Bus/Pci/PciBusDxe/PciBusDxe.inf
 
   # UniXNU application, firmware boot registrar and XNU loader.
-  INF UniXNUPkg/Application/UniXNU/UniXNU.inf
-  INF UniXNUPkg/Driver/UniXNUDxe/UniXNUDxe.inf
-  INF DarwinBootPkg/Driver/DarwinBoot.inf
+# INF UniXNUPkg/Application/UniXNU/UniXNU.inf  # disabled: use BdsDxe BootManager for Windows boot
+# INF UniXNUPkg/Driver/UniXNUDxe/UniXNUDxe.inf  # disabled: use BdsDxe BootManager for Windows boot
+# INF DarwinBootPkg/Driver/DarwinBoot.inf  # disabled: use BdsDxe BootManager for Windows boot
 !if $(LIUQIN_INITRD_DISK_ENABLED) == 1
   INF pongPkg/Drivers/PongBootMemoryDxe/PongBootMemoryDxe.inf
 !endif
